@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海王コンテスト 支援ツール | ドタバタ王子くん</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+          },
+          colors: {
+            slatebg: '#0b1120',
+            panel: '#111827',
+            panel2: '#1e293b',
+            gold: '#f59e0b',
+            goldlight: '#fcd34d',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen bg-slatebg text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-amber-500/20 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/40 bg-gradient-to-br from-amber-500/20 to-amber-700/10 text-xl shadow-inner">
+          👑
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold tracking-wide text-amber-300 sm:text-lg">
+              海王コンテスト 支援ツール
+            </h1>
+            <span class="hidden rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-200 sm:inline-block">
+              ギルド戦ダッシュボード
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            順位・スコア集計＆残HP%からの与ダメ逆算（自動保存対応）
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="btn-copy-summary"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.99]"
+        >
+          <span>📋</span>
+          <span>共有用テキストコピー</span>
+        </button>
+        <button
+          id="btn-toggle-rules"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+        >
+          <span>📖</span>
+          <span>ルール・配点表</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+    <!-- Section Tabs -->
+    <div class="inline-flex rounded-2xl border border-slate-800 bg-panel p-1.5 shadow-lg">
+      <button
+        id="tab-score"
+        type="button"
+        class="tab-btn flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow"
+      >
+        <span>🏆</span>
+        <span>順位・スコア計算表</span>
+      </button>
+      <button
+        id="tab-damage"
+        type="button"
+        class="tab-btn flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition text-slate-300 hover:text-white"
+      >
+        <span>⚔️</span>
+        <span>与ダメ逆算表</span>
+      </button>
+    </div>
+
+    <!-- Layout Grid: Main Panel + Optional Rule Drawer/Column -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div id="main-column" class="lg:col-span-12 transition-all">
+        <!-- SECTION 1: 順位・スコア計算表 -->
+        <section id="section-score" class="space-y-4">
+          <div class="rounded-2xl border border-slate-800 bg-panel p-4 shadow-xl sm:p-5">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
+              <div class="space-y-1">
+                <h2 class="text-base font-bold text-white sm:text-lg">
+                  順位・スコア計算表（最大20ギルド）
+                </h2>
+                <p class="text-xs text-slate-400">
+                  1日目は初級固定、2日目は初級・中級から選択、3日目は戦場と順位（1〜20位）を選ぶと自動計算されます。
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="btn-sort-toggle"
+                  type="button"
+                  class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+                >
+                  並び順: <span id="sort-mode-label" class="text-amber-300">総合順位</span>
+                </button>
+                <button
+                  id="btn-add-guild"
+                  type="button"
+                  class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+                >
+                  + ギルド追加
+                </button>
+                <button
+                  id="btn-export-csv"
+                  type="button"
+                  class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+                >
+                  CSV出力
+                </button>
+                <button
+                  id="btn-reset-score"
+                  type="button"
+                  class="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
+                >
+                  サンプル復元
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-3 gap-2 text-[11px] tabular-nums">
+              <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5">
+                <div class="mb-1.5 font-bold text-sky-300">初級（9-20位: 0pt）</div>
+                <div class="space-y-0.5 text-slate-300">
+                  <div class="flex justify-between"><span>1位</span><span>1200</span></div>
+                  <div class="flex justify-between"><span>2位</span><span>1000</span></div>
+                  <div class="flex justify-between"><span>3位</span><span>800</span></div>
+                  <div class="flex justify-between"><span>4位</span><span>600</span></div>
+                  <div class="flex justify-between"><span>5位</span><span>500</span></div>
+                  <div class="flex justify-between"><span>6-7位</span><span>400</span></div>
+                  <div class="flex justify-between"><span>8位</span><span>200</span></div>
+                  <div class="flex justify-between text-slate-500"><span>9-20位</span><span>未設定(0)</span></div>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5">
+                <div class="mb-1.5 font-bold text-emerald-300">中級（9-20位: 0pt）</div>
+                <div class="space-y-0.5 text-slate-300">
+                  <div class="flex justify-between"><span>1位</span><span>1680</span></div>
+                  <div class="flex justify-between"><span>2位</span><span>1400</span></div>
+                  <div class="flex justify-between"><span>3位</span><span>1120</span></div>
+                  <div class="flex justify-between"><span>4位</span><span>840</span></div>
+                  <div class="flex justify-between"><span>5位</span><span>700</span></div>
+                  <div class="flex justify-between"><span>6-7位</span><span>560</span></div>
+                  <div class="flex justify-between"><span>8位</span><span>280</span></div>
+                  <div class="flex justify-between text-slate-500"><span>9-20位</span><span>未設定(0)</span></div>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5">
+                <div class="mb-1.5 font-bold text-amber-300">上級（17-20位: 0pt）</div>
+                <div class="space-y-0.5 text-slate-300">
+                  <div class="flex justify-between"><span>1位</span><span>2160</span></div>
+                  <div class="flex justify-between"><span>2位</span><span>1800</span></div>
+                  <div class="flex justify-between"><span>3位</span><span>1440</span></div>
+                  <div class="flex justify-between"><span>4位</span><span>1080</span></div>
+                  <div class="flex justify-between"><span>5位</span><span>900</span></div>
+                  <div class="flex justify-between"><span>6-7位</span><span>720</span></div>
+                  <div class="flex justify-between"><span>8-10位</span><span>360</span></div>
+                  <div class="flex justify-between"><span>11-16位</span><span>180</span></div>
+                  <div class="flex justify-between text-slate-500"><span>17-20位</span><span>未設定(0)</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+              <table class="w-full min-w-[820px] border-collapse text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-800 bg-slate-900/90 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <th class="px-3 py-3 text-center w-16">総合順位</th>
+                    <th class="px-3 py-3 min-w-[160px]">ギルド名</th>
+                    <th class="px-2 py-3 w-28">1日目順位</th>
+                    <th class="px-2 py-3 text-right w-20">1日目pt</th>
+                    <th class="px-2 py-3 w-28">2日目順位</th>
+                    <th class="px-2 py-3 text-right w-20">2日目pt</th>
+                    <th class="px-2 py-3 text-right w-24 text-amber-300">2日目まで</th>
+                    <th class="px-2 py-3 w-28">3日目順位</th>
+                    <th class="px-2 py-3 text-right w-20">3日目pt</th>
+                    <th class="px-3 py-3 text-right w-24 text-amber-300">合計</th>
+                    <th class="px-2 py-3 text-center w-12">削除</th>
+                  </tr>
+                </thead>
+                <tbody id="score-tbody" class="divide-y divide-slate-800/80 tabular-nums"></tbody>
+              </table>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <div id="score-count-info">登録ギルド: 0 / 20</div>
+              <div class="flex gap-2">
+                <button id="btn-clear-ranks-only" type="button" class="underline hover:text-slate-200">
+                  順位のみクリア
+                </button>
+                <span>·</span>
+                <button id="btn-clear-all-guilds" type="button" class="underline text-rose-300/80 hover:text-rose-200">
+                  全行クリア
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: 与ダメ逆算表 -->
+        <section id="section-damage" class="hidden space-y-4">
+          <div class="rounded-2xl border border-slate-800 bg-panel p-4 shadow-xl sm:p-5">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-base font-bold text-white sm:text-lg">
+                    与ダメ逆算表
+                  </h2>
+                  <span class="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-200 tabular-nums">
+                    倍率上限 x2.00（残HP 66.7%+ で上限到達）
+                  </span>
+                </div>
+                <p class="text-xs text-slate-400">
+                  計算式: <code class="rounded bg-slate-800 px-1.5 py-0.5 text-amber-200">倍率 = 1 + min(残HP% × 1.5, 100%)</code> ／
+                  <code class="rounded bg-slate-800 px-1.5 py-0.5 text-amber-200">与ダメ = スコア ÷ 倍率</code>
+                </p>
+                <p class="text-[11px] text-slate-400">
+                  例: 与ダメ100・残HP30% → スコア145（×1.45）／ 与ダメ100・残HP80% → スコア200（×2.00上限）
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="btn-dmg-sort"
+                  type="button"
+                  class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+                >
+                  並び順: <span id="dmg-sort-label" class="text-amber-300">与ダメ降順</span>
+                </button>
+                <button
+                  id="btn-add-dmg-row"
+                  type="button"
+                  class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+                >
+                  + 行追加
+                </button>
+                <button
+                  id="btn-clear-dmg-values"
+                  type="button"
+                  class="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                >
+                  スコア・HPクリア
+                </button>
+                <button
+                  id="btn-reset-dmg"
+                  type="button"
+                  class="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
+                >
+                  サンプル復元
+                </button>
+              </div>
+            </div>
+
+            <!-- Damage Table -->
+            <div class="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+              <table class="w-full min-w-[680px] border-collapse text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-800 bg-slate-900/90 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <th class="px-3 py-3 w-12 text-center">#</th>
+                    <th class="px-3 py-3 min-w-[160px]">ギルド名</th>
+                    <th class="px-3 py-3 w-36 text-right">暫定スコア</th>
+                    <th class="px-3 py-3 w-32 text-right">残HP (%)</th>
+                    <th class="px-3 py-3 w-36 text-center">適用倍率</th>
+                    <th class="px-3 py-3 w-36 text-right text-amber-300">推定与ダメ</th>
+                    <th class="px-2 py-3 w-12 text-center">削除</th>
+                  </tr>
+                </thead>
+                <tbody id="dmg-tbody" class="divide-y divide-slate-800/80 tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Collapsible Rule Reference & Point Table Drawer/Column -->
+      <aside id="rules-panel" class="hidden lg:col-span-4">
+        <div class="sticky top-20 space-y-4 rounded-2xl border border-amber-500/25 bg-panel p-4 shadow-xl">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h3 class="text-sm font-bold text-amber-300">📖 進行ルール＆配点表</h3>
+            <button
+              id="btn-close-rules"
+              type="button"
+              class="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
+            >
+              閉じる ✕
+            </button>
+          </div>
+
+          <div class="space-y-2 text-xs leading-relaxed text-slate-300">
+            <p class="font-semibold text-white">3日間の進行（最大80ギルド）</p>
+            <ul class="list-disc space-y-1 pl-4 text-slate-400">
+              <li><strong class="text-slate-200">1日目:</strong> 初級A〜D（各20ギルド）→ 上位半数が中級A・Bへ昇格、残りは初級A・Bへ残留。</li>
+              <li><strong class="text-slate-200">2日目:</strong> 中級A・B / 初級A・B → 上位半数が昇格。</li>
+              <li><strong class="text-slate-200">3日目:</strong> 上級 / 中級A・B / 初級の4戦場。</li>
+              <li>奇数の場合は<strong class="text-amber-200">真ん中のギルドが残留組</strong>。</li>
+            </ul>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-[11px] tabular-nums">
+            <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5">
+              <div class="mb-1.5 font-bold text-sky-300">初級</div>
+              <div class="space-y-0.5 text-slate-300">
+                <div class="flex justify-between"><span>初1</span><span>1200</span></div>
+                <div class="flex justify-between"><span>初2</span><span>1000</span></div>
+                <div class="flex justify-between"><span>初3</span><span>800</span></div>
+                <div class="flex justify-between"><span>初4</span><span>600</span></div>
+                <div class="flex justify-between"><span>初5</span><span>500</span></div>
+                <div class="flex justify-between"><span>初6-7</span><span>400</span></div>
+                <div class="flex justify-between"><span>初8</span><span>200</span></div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5">
+              <div class="mb-1.5 font-bold text-emerald-300">中級</div>
+              <div class="space-y-0.5 text-slate-300">
+                <div class="flex justify-between"><span>中1</span><span>1680</span></div>
+                <div class="flex justify-between"><span>中2</span><span>1400</span></div>
+                <div class="flex justify-between"><span>中3</span><span>1120</span></div>
+                <div class="flex justify-between"><span>中4</span><span>840</span></div>
+                <div class="flex justify-between"><span>中5</span><span>700</span></div>
+                <div class="flex justify-between"><span>中6-7</span><span>560</span></div>
+                <div class="flex justify-between"><span>中8</span><span>280</span></div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5">
+              <div class="mb-1.5 font-bold text-amber-300">上級/本戦</div>
+              <div class="space-y-0.5 text-slate-300">
+                <div class="flex justify-between"><span>1位</span><span>2160</span></div>
+                <div class="flex justify-between"><span>2位</span><span>1800</span></div>
+                <div class="flex justify-between"><span>3位</span><span>1440</span></div>
+                <div class="flex justify-between"><span>4位</span><span>1080</span></div>
+                <div class="flex justify-between"><span>5位</span><span>900</span></div>
+                <div class="flex justify-between"><span>6-7</span><span>720</span></div>
+                <div class="flex justify-between"><span>8-10</span><span>360</span></div>
+                <div class="flex justify-between"><span>11-16</span><span>180</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-5 right-5 z-50 flex translate-y-4 items-center gap-2 rounded-xl border border-amber-400/40 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-amber-100 opacity-0 shadow-2xl transition duration-200"
+  >
+    <span id="toast-icon">✅</span>
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // Constants & Point Tables
+      // ==========================================
+      const STORAGE_KEY_SCORE = 'sea_king_contest_score_v3';
+      const LEGACY_STORAGE_KEYS_SCORE = [
+        'sea_king_contest_score_v2',
+        'sea_king_contest_score_v1',
+      ];
+      const STORAGE_KEY_DMG = 'sea_king_contest_dmg_v1';
+      const MAX_GUILDS = 20;
+      const MAX_RANK = 20;
+
+      // 配点テーブル（1〜20位。未確認の順位は null を設定し、計算時は 0pt 扱い）
+      const POINT_TABLES = {
+        novice: {
+          label: '初級',
+          maxRank: MAX_RANK,
+          points: {
+            1: 1200,
+            2: 1000,
+            3: 800,
+            4: 600,
+            5: 500,
+            6: 400,
+            7: 400,
+            8: 200,
+            9: null,  // 未確認（情報判明後に追記）
+            10: null,
+            11: null,
+            12: null,
+            13: null,
+            14: null,
+            15: null,
+            16: null,
+            17: null,
+            18: null,
+            19: null,
+            20: null,
+          },
+        },
+        intermediate: {
+          label: '中級',
+          maxRank: MAX_RANK,
+          points: {
+            1: 1680,
+            2: 1400,
+            3: 1120,
+            4: 840,
+            5: 700,
+            6: 560,
+            7: 560,
+            8: 280,
+            9: null,  // 未確認（情報判明後に追記）
+            10: null,
+            11: null,
+            12: null,
+            13: null,
+            14: null,
+            15: null,
+            16: null,
+            17: null,
+            18: null,
+            19: null,
+            20: null,
+          },
+        },
+        advanced: {
+          label: '上級',
+          maxRank: MAX_RANK,
+          points: {
+            1: 2160,
+            2: 1800,
+            3: 1440,
+            4: 1080,
+            5: 900,
+            6: 720,
+            7: 720,
+            8: 360,
+            9: 360,
+            10: 360,
+            11: 180,
+            12: 180,
+            13: 180,
+            14: 180,
+            15: 180,
+            16: 180,
+            17: null, // 未確認（情報判明後に追記）
+            18: null,
+            19: null,
+            20: null,
+          },
+        },
+      };
+
+      const DEFAULT_SCORE_ROWS = [
+        {
+          id: 1,
+          name: '虎のぽかぽか亭',
+          d1: { stage: 'novice', rank: '' },
+          d2: { stage: '', rank: '' },
+          d3: { stage: '', rank: '' },
+        },
+        {
+          id: 2,
+          name: 'ペンギン村',
+          d1: { stage: 'novice', rank: '' },
+          d2: { stage: '', rank: '' },
+          d3: { stage: '', rank: '' },
+        },
+        {
+          id: 3,
+          name: 'ド派手にGOGO!',
+          d1: { stage: 'novice', rank: '' },
+          d2: { stage: '', rank: '' },
+          d3: { stage: '', rank: '' },
+        },
+        {
+          id: 4,
+          name: 'ねこのしっぽ',
+          d1: { stage: 'novice', rank: '' },
+          d2: { stage: '', rank: '' },
+          d3: { stage: '', rank: '' },
+        },
+        {
+          id: 5,
+          name: '遊々',
+          d1: { stage: 'novice', rank: '' },
+          d2: { stage: '', rank: '' },
+          d3: { stage: '', rank: '' },
+        },
+      ];
+
+      const DEFAULT_DMG_ROWS = [
+        { id: 101, name: '虎のぽかぽか亭', score: 1020, hp: 82 },
+        { id: 102, name: 'ペンギン村', score: 268.08, hp: 5 },
+        { id: 103, name: 'ド派手にGOGO!', score: 551.53, hp: 41 },
+        { id: 104, name: 'ねこのしっぽ', score: 238, hp: 0 },
+        { id: 105, name: '遊々', score: 200.77, hp: 0 },
+      ];
+
+      function cloneRows(rows) {
+        return rows.map((row) => ({
+          ...row,
+          d1: row.d1 && typeof row.d1 === 'object' ? { ...row.d1 } : row.d1,
+          d2: row.d2 && typeof row.d2 === 'object' ? { ...row.d2 } : row.d2,
+          d3: row.d3 && typeof row.d3 === 'object' ? { ...row.d3 } : row.d3,
+        }));
+      }
+
+      function normalizeStageKey(stage) {
+        if (stage === 'beginner') return 'novice';
+        if (stage === 'novice' || stage === 'intermediate' || stage === 'advanced') {
+          return stage;
+        }
+        return '';
+      }
+
+      function normalizeDayEntry(val, dayKey = '') {
+        try {
+          let stage = '';
+          let rank = '';
+          if (val && typeof val === 'object') {
+            stage = normalizeStageKey(val.stage);
+            const parsedRank = Number(val.rank);
+            rank =
+              Number.isInteger(parsedRank) && parsedRank >= 1 && parsedRank <= MAX_RANK
+                ? parsedRank
+                : '';
+          } else if (typeof val === 'string' && val) {
+            // v1文字列コード（例: '初1', '中5', '12'）からの安全な移行
+            if (val.startsWith('初')) {
+              const r = Number(val.slice(1));
+              stage = 'novice';
+              rank = r >= 1 && r <= MAX_RANK ? r : '';
+            } else if (val.startsWith('中')) {
+              const r = Number(val.slice(1));
+              stage = 'intermediate';
+              rank = r >= 1 && r <= MAX_RANK ? r : '';
+            } else {
+              const r = Number(val);
+              stage = 'advanced';
+              rank = r >= 1 && r <= MAX_RANK ? r : '';
+            }
+          }
+
+          if (dayKey === 'd1') {
+            stage = 'novice';
+          } else if (dayKey === 'd2' && stage === 'advanced') {
+            stage = 'intermediate';
+          }
+          return { stage, rank };
+        } catch (err) {
+          console.warn('normalizeDayEntry fallback:', err);
+        }
+        return { stage: dayKey === 'd1' ? 'novice' : '', rank: '' };
+      }
+
+      function normalizeScoreRows(list) {
+        if (!Array.isArray(list)) return cloneRows(DEFAULT_SCORE_ROWS);
+        return list.slice(0, MAX_GUILDS).map((row, idx) => {
+          const safe = row && typeof row === 'object' ? row : {};
+          return {
+            id: Number.isFinite(Number(safe.id)) ? Number(safe.id) : idx + 1,
+            name: String(safe.name ?? ''),
+            d1: normalizeDayEntry(safe.d1, 'd1'),
+            d2: normalizeDayEntry(safe.d2, 'd2'),
+            d3: normalizeDayEntry(safe.d3, 'd3'),
+          };
+        });
+      }
+
+      function loadScoreState() {
+        try {
+          const keys = [STORAGE_KEY_SCORE, ...LEGACY_STORAGE_KEYS_SCORE];
+          for (const key of keys) {
+            const raw = localStorage.getItem(key);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) {
+              return normalizeScoreRows(parsed);
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to load score state:', err);
+        }
+        return cloneRows(DEFAULT_SCORE_ROWS);
+      }
+
+      function loadDmgState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_DMG);
+          if (!raw) return cloneRows(DEFAULT_DMG_ROWS);
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed) || !parsed.length) {
+            return cloneRows(DEFAULT_DMG_ROWS);
+          }
+          return parsed.map((row, idx) => {
+            const safe = row && typeof row === 'object' ? row : {};
+            const scoreNum = Number(safe.score);
+            const hpNum = Number(safe.hp);
+            return {
+              id: Number.isFinite(Number(safe.id)) ? Number(safe.id) : 100 + idx + 1,
+              name: String(safe.name ?? ''),
+              score: Number.isFinite(scoreNum) ? scoreNum : 0,
+              hp: Number.isFinite(hpNum) ? hpNum : 0,
+            };
+          });
+        } catch (err) {
+          console.warn('Failed to load damage state:', err);
+          return cloneRows(DEFAULT_DMG_ROWS);
+        }
+      }
+
+      // 状態初期化（エラーを招く参照順ズレを防止）
+      let activeTab = 'score';
+      let rulesOpen = false;
+      let scoreSortMode = 'rank';
+      let dmgSortMode = 'damage';
+      let scoreRows = loadScoreState();
+      let dmgRows = loadDmgState();
+      let nextId =
+        Math.max(
+          1000,
+          ...scoreRows.map((r) => Number(r.id) || 0),
+          ...dmgRows.map((r) => Number(r.id) || 0)
+        ) + 1;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_SCORE, JSON.stringify(scoreRows));
+          localStorage.setItem(STORAGE_KEY_DMG, JSON.stringify(dmgRows));
+        } catch (err) {
+          console.warn('Failed to save state:', err);
+        }
+      }
+
+      function showToast(msg, icon = '✅') {
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toast-text');
+        const toastIcon = document.getElementById('toast-icon');
+        if (!toast || !toastText || !toastIcon) {
+          console.log(`${icon} ${msg}`);
+          return;
+        }
+        toastText.textContent = msg;
+        toastIcon.textContent = icon;
+        toast.classList.remove('translate-y-4', 'opacity-0');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add('translate-y-4', 'opacity-0');
+        }, 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==========================================
+      // Calculations
+      // ==========================================
+      function getPts(entry, dayKey = '') {
+        const norm = normalizeDayEntry(entry, dayKey);
+        if (!norm.stage || !norm.rank) return 0;
+        const table = POINT_TABLES[norm.stage];
+        if (!table || !table.points) return 0;
+        const rawPt = table.points[norm.rank];
+        return typeof rawPt === 'number' && Number.isFinite(rawPt) ? rawPt : 0;
+      }
+
+      function formatDayRankLabel(entry, dayKey = '') {
+        const norm = normalizeDayEntry(entry, dayKey);
+        if (!norm.stage && !norm.rank) return '-';
+        const stageLabel = norm.stage && POINT_TABLES[norm.stage] ? POINT_TABLES[norm.stage].label : '未選択';
+        const rankLabel = norm.rank ? `${norm.rank}位` : '-';
+        return `${stageLabel} ${rankLabel}`;
+      }
+
+      function computeScoreRows() {
+        const enriched = scoreRows.map((r, idx) => {
+          const p1 = getPts(r.d1, 'd1');
+          const p2 = getPts(r.d2, 'd2');
+          const p3 = getPts(r.d3, 'd3');
+          const sub2 = p1 + p2;
+          const total = sub2 + p3;
+          return { ...r, _idx: idx, p1, p2, sub2, p3, total, rank: 1 };
+        });
+
+        // 同点時は登録順（入力順）で連番を付与
+        const byTotalDesc = [...enriched].sort((a, b) => b.total - a.total || a._idx - b._idx);
+        for (let i = 0; i < byTotalDesc.length; i++) {
+          byTotalDesc[i].rank = i + 1;
+        }
+
+        if (scoreSortMode === 'rank') {
+          return [...enriched].sort((a, b) => a.rank - b.rank || a._idx - b._idx);
+        }
+        return enriched;
+      }
+
+      function computeMultiplier(hpPercent) {
+        const hp = Math.max(0, Number(hpPercent) || 0);
+        const bonus = Math.min((hp / 100) * 1.5, 1.0);
+        return 1 + bonus;
+      }
+
+      // ==========================================
+      // Rendering: Score Table
+      // ==========================================
+      function buildDayCellHtml(rowId, dayKey, entry) {
+        const norm = normalizeDayEntry(entry, dayKey);
+
+        let stageControlHtml = '';
+        if (dayKey === 'd1') {
+          stageControlHtml = `
+            <div class="px-1.5 py-1 text-[11px] text-slate-300">初級</div>
+          `;
+        } else if (dayKey === 'd2') {
+          const d2Options = [
+            `<option value=""${norm.stage === '' ? ' selected' : ''}>戦場: -</option>`,
+            `<option value="novice"${norm.stage === 'novice' ? ' selected' : ''}>初級</option>`,
+            `<option value="intermediate"${norm.stage === 'intermediate' ? ' selected' : ''}>中級</option>`,
+          ].join('');
+          stageControlHtml = `
+            <select
+              data-row-id="${rowId}"
+              data-day="${dayKey}"
+              aria-label="2日目戦場選択"
+              class="score-stage-select w-full rounded-md border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-medium text-amber-200/90 focus:border-amber-400 focus:outline-none"
+            >${d2Options}</select>
+          `;
+        } else {
+          const stageOptions = [
+            `<option value=""${norm.stage === '' ? ' selected' : ''}>戦場: -</option>`,
+            `<option value="novice"${norm.stage === 'novice' ? ' selected' : ''}>初級</option>`,
+            `<option value="intermediate"${norm.stage === 'intermediate' ? ' selected' : ''}>中級</option>`,
+            `<option value="advanced"${norm.stage === 'advanced' ? ' selected' : ''}>上級</option>`,
+          ].join('');
+          stageControlHtml = `
+            <select
+              data-row-id="${rowId}"
+              data-day="${dayKey}"
+              aria-label="3日目戦場選択"
+              class="score-stage-select w-full rounded-md border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-medium text-amber-200/90 focus:border-amber-400 focus:outline-none"
+            >${stageOptions}</select>
+          `;
+        }
+
+        const rankOptions = [`<option value=""${norm.rank === '' ? ' selected' : ''}>順位: -</option>`];
+        for (let r = 1; r <= MAX_RANK; r++) {
+          const isUnsetPt =
+            norm.stage &&
+            POINT_TABLES[norm.stage] &&
+            POINT_TABLES[norm.stage].points[r] == null;
+          const suffix = isUnsetPt ? ' (0pt)' : '';
+          rankOptions.push(
+            `<option value="${r}"${norm.rank === r ? ' selected' : ''}>${r}位${suffix}</option>`
+          );
+        }
+
+        return `
+          <div class="flex flex-col gap-1">
+            ${stageControlHtml}
+            <select
+              data-row-id="${rowId}"
+              data-day="${dayKey}"
+              aria-label="順位選択"
+              class="score-rank-select w-full rounded-md border border-slate-700 bg-slate-950 px-1.5 py-1 text-xs text-slate-100 focus:border-amber-400 focus:outline-none"
+            >${rankOptions.join('')}</select>
+          </div>
+        `;
+      }
+
+      function renderScoreTable() {
+        const rows = computeScoreRows();
+        const tbody = document.getElementById('score-tbody');
+        tbody.innerHTML = rows
+          .map((r) => {
+            const rankBadgeClass =
+              r.rank === 1
+                ? 'bg-amber-400/20 text-amber-300 border-amber-400/50'
+                : r.rank === 2
+                ? 'bg-slate-300/15 text-slate-200 border-slate-300/40'
+                : r.rank === 3
+                ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+                : 'bg-slate-800/80 text-slate-400 border-slate-700';
+
+            return `
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="px-3 py-2 text-center">
+                  <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-extrabold ${rankBadgeClass}">${r.rank}</span>
+                </td>
+                <td class="px-3 py-2">
+                  <input
+                    type="text"
+                    value="${escapeHtml(r.name)}"
+                    data-row-id="${r.id}"
+                    placeholder="ギルド名"
+                    class="score-name-input w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-sm font-medium text-white focus:border-amber-400 focus:outline-none"
+                  />
+                </td>
+                <td class="px-2 py-2">${buildDayCellHtml(r.id, 'd1', r.d1)}</td>
+                <td class="px-2 py-2 text-right text-slate-300">${r.p1}</td>
+                <td class="px-2 py-2">${buildDayCellHtml(r.id, 'd2', r.d2)}</td>
+                <td class="px-2 py-2 text-right text-slate-300">${r.p2}</td>
+                <td class="px-2 py-2 text-right font-semibold text-amber-200/90">${r.sub2}</td>
+                <td class="px-2 py-2">${buildDayCellHtml(r.id, 'd3', r.d3)}</td>
+                <td class="px-2 py-2 text-right text-slate-300">${r.p3}</td>
+                <td class="px-3 py-2 text-right font-extrabold text-amber-300">${r.total}</td>
+                <td class="px-2 py-2 text-center">
+                  <button
+                    type="button"
+                    data-del-score="${r.id}"
+                    title="削除"
+                    class="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/20 hover:text-rose-300"
+                  >✕</button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        document.getElementById('score-count-info').textContent = `登録ギルド: ${scoreRows.length} / ${MAX_GUILDS}`;
+        document.getElementById('sort-mode-label').textContent = scoreSortMode === 'rank' ? '総合順位' : '入力順';
+
+        // Bind events
+        tbody.querySelectorAll('.score-name-input').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            const id = Number(e.target.dataset.rowId);
+            const target = scoreRows.find((x) => x.id === id);
+            if (target) {
+              target.name = e.target.value;
+              saveState();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.score-stage-select').forEach((sel) => {
+          sel.addEventListener('change', (e) => {
+            const id = Number(e.target.dataset.rowId);
+            const day = e.target.dataset.day;
+            let nextStage = normalizeStageKey(e.target.value);
+            if (day === 'd1') {
+              nextStage = 'novice';
+            } else if (day === 'd2' && nextStage === 'advanced') {
+              nextStage = 'intermediate';
+            }
+            const target = scoreRows.find((x) => x.id === id);
+            if (target && (day === 'd1' || day === 'd2' || day === 'd3')) {
+              const current = normalizeDayEntry(target[day], day);
+              target[day] = { stage: nextStage, rank: current.rank };
+              saveState();
+              renderScoreTable();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.score-rank-select').forEach((sel) => {
+          sel.addEventListener('change', (e) => {
+            const id = Number(e.target.dataset.rowId);
+            const day = e.target.dataset.day;
+            const parsed = Number(e.target.value);
+            const nextRank =
+              e.target.value === '' || !Number.isInteger(parsed) || parsed < 1 || parsed > MAX_RANK
+                ? ''
+                : parsed;
+            const target = scoreRows.find((x) => x.id === id);
+            if (target && (day === 'd1' || day === 'd2' || day === 'd3')) {
+              const current = normalizeDayEntry(target[day], day);
+              target[day] = { stage: current.stage, rank: nextRank };
+              saveState();
+              renderScoreTable();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('[data-del-score]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const id = Number(e.currentTarget.dataset.delScore);
+            scoreRows = scoreRows.filter((x) => x.id !== id);
+            saveState();
+            renderScoreTable();
+          });
+        });
+      }
+
+      // ==========================================
+      // Rendering: Damage Table
+      // ==========================================
+      function renderDamageTable() {
+        const enriched = dmgRows.map((r, idx) => {
+          const mult = computeMultiplier(r.hp);
+          const score = Math.max(0, Number(r.score) || 0);
+          const damage = mult > 0 ? score / mult : 0;
+          const capped = (Number(r.hp) || 0) * 1.5 >= 100;
+          return { ...r, _idx: idx, mult, damage, capped };
+        });
+
+        const sorted =
+          dmgSortMode === 'damage'
+            ? [...enriched].sort((a, b) => b.damage - a.damage || a._idx - b._idx)
+            : [...enriched].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || a._idx - b._idx);
+
+        const tbody = document.getElementById('dmg-tbody');
+        tbody.innerHTML = sorted
+          .map((r, i) => `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="px-3 py-2 text-center text-xs text-slate-400">${i + 1}</td>
+              <td class="px-3 py-2">
+                <input
+                  type="text"
+                  value="${escapeHtml(r.name)}"
+                  data-dmg-id="${r.id}"
+                  placeholder="ギルド名"
+                  class="dmg-name w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-sm font-medium text-white focus:border-amber-400 focus:outline-none"
+                />
+              </td>
+              <td class="px-3 py-2">
+                <input
+                  type="number"
+                  step="any"
+                  value="${r.score}"
+                  data-dmg-id="${r.id}"
+                  class="dmg-score w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-right text-sm text-white focus:border-amber-400 focus:outline-none"
+                />
+              </td>
+              <td class="px-3 py-2">
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  max="100"
+                  value="${r.hp}"
+                  data-dmg-id="${r.id}"
+                  class="dmg-hp w-full rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-right text-sm text-white focus:border-amber-400 focus:outline-none"
+                />
+              </td>
+              <td class="px-3 py-2 text-center">
+                <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                  r.capped
+                    ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                    : 'border-slate-700 bg-slate-800 text-slate-300'
+                }">
+                  ×${r.mult.toFixed(2)}${r.capped ? ' (上限)' : ''}
+                </span>
+              </td>
+              <td class="px-3 py-2 text-right font-extrabold text-amber-300">${r.damage.toFixed(2)}</td>
+              <td class="px-2 py-2 text-center">
+                <button
+                  type="button"
+                  data-del-dmg="${r.id}"
+                  title="削除"
+                  class="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/20 hover:text-rose-300"
+                >✕</button>
+              </td>
+            </tr>
+          `)
+          .join('');
+
+        document.getElementById('dmg-sort-label').textContent = dmgSortMode === 'damage' ? '与ダメ降順' : 'スコア降順';
+
+        tbody.querySelectorAll('.dmg-name').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            const target = dmgRows.find((x) => x.id === Number(e.target.dataset.dmgId));
+            if (target) { target.name = e.target.value; saveState(); }
+          });
+        });
+
+        tbody.querySelectorAll('.dmg-score').forEach((inp) => {
+          inp.addEventListener('change', (e) => {
+            const target = dmgRows.find((x) => x.id === Number(e.target.dataset.dmgId));
+            if (target) { target.score = e.target.value === '' ? 0 : Number(e.target.value); saveState(); renderDamageTable(); }
+          });
+        });
+
+        tbody.querySelectorAll('.dmg-hp').forEach((inp) => {
+          inp.addEventListener('change', (e) => {
+            const target = dmgRows.find((x) => x.id === Number(e.target.dataset.dmgId));
+            if (target) { target.hp = e.target.value === '' ? 0 : Number(e.target.value); saveState(); renderDamageTable(); }
+          });
+        });
+
+        tbody.querySelectorAll('[data-del-dmg]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const id = Number(e.currentTarget.dataset.delDmg);
+            dmgRows = dmgRows.filter((x) => x.id !== id);
+            saveState();
+            renderDamageTable();
+          });
+        });
+      }
+
+      // ==========================================
+      // Tabs & Drawer
+      // ==========================================
+      function updateLayout() {
+        const secScore = document.getElementById('section-score');
+        const secDmg = document.getElementById('section-damage');
+        const tabScore = document.getElementById('tab-score');
+        const tabDmg = document.getElementById('tab-damage');
+        const mainCol = document.getElementById('main-column');
+        const rulesPanel = document.getElementById('rules-panel');
+
+        if (secScore && secDmg) {
+          if (activeTab === 'score') {
+            secScore.classList.remove('hidden');
+            secDmg.classList.add('hidden');
+          } else {
+            secScore.classList.add('hidden');
+            secDmg.classList.remove('hidden');
+          }
+        }
+
+        if (tabScore && tabDmg) {
+          if (activeTab === 'score') {
+            tabScore.className = 'tab-btn flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow';
+            tabDmg.className = 'tab-btn flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition text-slate-300 hover:text-white';
+          } else {
+            tabDmg.className = 'tab-btn flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow';
+            tabScore.className = 'tab-btn flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition text-slate-300 hover:text-white';
+          }
+        }
+
+        if (rulesPanel && mainCol) {
+          if (rulesOpen) {
+            rulesPanel.classList.remove('hidden');
+            mainCol.classList.remove('lg:col-span-12');
+            mainCol.classList.add('lg:col-span-8');
+          } else {
+            rulesPanel.classList.add('hidden');
+            mainCol.classList.remove('lg:col-span-8');
+            mainCol.classList.add('lg:col-span-12');
+          }
+        }
+      }
+
+      // ==========================================
+      // Export & Copy Utilities
+      // ==========================================
+      function exportCsv() {
+        const rows = computeScoreRows();
+        const header = [
+          '総合順位',
+          'ギルド名',
+          '1日目戦場',
+          '1日目順位',
+          '1日目pt',
+          '2日目戦場',
+          '2日目順位',
+          '2日目pt',
+          '2日目まで',
+          '3日目戦場',
+          '3日目順位',
+          '3日目pt',
+          '合計',
+        ];
+        const lines = [
+          header.join(','),
+          ...rows.map((r) => {
+            const d1 = normalizeDayEntry(r.d1, 'd1');
+            const d2 = normalizeDayEntry(r.d2, 'd2');
+            const d3 = normalizeDayEntry(r.d3, 'd3');
+            return [
+              r.rank,
+              `"${String(r.name).replace(/"/g, '""')}"`,
+              d1.stage && POINT_TABLES[d1.stage] ? POINT_TABLES[d1.stage].label : '',
+              d1.rank,
+              r.p1,
+              d2.stage && POINT_TABLES[d2.stage] ? POINT_TABLES[d2.stage].label : '',
+              d2.rank,
+              r.p2,
+              r.sub2,
+              d3.stage && POINT_TABLES[d3.stage] ? POINT_TABLES[d3.stage].label : '',
+              d3.rank,
+              r.p3,
+              r.total,
+            ].join(',');
+          }),
+        ];
+        const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '海王コンテスト_順位スコア.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSVをダウンロードしました');
+      }
+
+      function copyTextToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('共有用テキストをコピーしました');
+        } catch (err) {
+          showToast('コピーに失敗しました', '⚠️');
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      function buildShareSummary() {
+        if (activeTab === 'score') {
+          const rows = computeScoreRows();
+          const lines = ['【海王コンテスト 順位・スコア集計】'];
+          rows.forEach((r) => {
+            lines.push(
+              `${r.rank}位 ${r.name || '(未入力)'} : ${r.total}pt (2日目まで ${r.sub2}pt | 1:${formatDayRankLabel(r.d1, 'd1')} / 2:${formatDayRankLabel(r.d2, 'd2')} / 3:${formatDayRankLabel(r.d3, 'd3')})`
+            );
+          });
+          return lines.join('\n');
+        }
+        const enriched = dmgRows
+          .map((r) => {
+            const mult = computeMultiplier(r.hp);
+            const dmg = (Number(r.score) || 0) / mult;
+            return { ...r, dmg };
+          })
+          .sort((a, b) => b.dmg - a.dmg);
+        const lines = ['【海王コンテスト 与ダメ逆算】'];
+        enriched.forEach((r, i) => {
+          lines.push(`${i + 1}. ${r.name || '(未入力)'} : 推定与ダメ ${r.dmg.toFixed(2)} (スコア ${r.score} / 残HP ${r.hp}%)`);
+        });
+        return lines.join('\n');
+      }
+
+      // ==========================================
+      // Event Listeners
+      // ==========================================
+      function bindClick(id, handler) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', handler);
+        } else {
+          console.warn(`Missing element: #${id}`);
+        }
+      }
+
+      bindClick('tab-score', () => { activeTab = 'score'; updateLayout(); });
+      bindClick('tab-damage', () => { activeTab = 'damage'; updateLayout(); });
+      bindClick('btn-toggle-rules', () => { rulesOpen = !rulesOpen; updateLayout(); });
+      bindClick('btn-close-rules', () => { rulesOpen = false; updateLayout(); });
+
+      bindClick('btn-copy-summary', () => {
+        copyTextToClipboard(buildShareSummary());
+      });
+
+      bindClick('btn-sort-toggle', () => {
+        scoreSortMode = scoreSortMode === 'rank' ? 'input' : 'rank';
+        renderScoreTable();
+      });
+
+      bindClick('btn-add-guild', () => {
+        if (scoreRows.length >= MAX_GUILDS) {
+          showToast('最大20ギルドまで登録できます', '⚠️');
+          return;
+        }
+        scoreRows.push({
+          id: ++nextId,
+          name: '',
+          d1: { stage: 'novice', rank: '' },
+          d2: { stage: '', rank: '' },
+          d3: { stage: '', rank: '' },
+        });
+        saveState();
+        renderScoreTable();
+      });
+
+      bindClick('btn-export-csv', exportCsv);
+
+      bindClick('btn-reset-score', () => {
+        scoreRows = cloneRows(DEFAULT_SCORE_ROWS);
+        saveState();
+        renderScoreTable();
+        showToast('サンプルデータを復元しました');
+      });
+
+      bindClick('btn-clear-ranks-only', () => {
+        scoreRows = scoreRows.map((r) => ({
+          ...r,
+          d1: { stage: 'novice', rank: '' },
+          d2: { stage: '', rank: '' },
+          d3: { stage: '', rank: '' },
+        }));
+        saveState();
+        renderScoreTable();
+        showToast('順位のみクリアしました');
+      });
+
+      bindClick('btn-clear-all-guilds', () => {
+        scoreRows = [{
+          id: ++nextId,
+          name: '',
+          d1: { stage: 'novice', rank: '' },
+          d2: { stage: '', rank: '' },
+          d3: { stage: '', rank: '' },
+        }];
+        saveState();
+        renderScoreTable();
+        showToast('全行をクリアしました');
+      });
+
+      bindClick('btn-dmg-sort', () => {
+        dmgSortMode = dmgSortMode === 'damage' ? 'score' : 'damage';
+        renderDamageTable();
+      });
+
+      bindClick('btn-add-dmg-row', () => {
+        dmgRows.push({ id: ++nextId, name: '', score: 0, hp: 0 });
+        saveState();
+        renderDamageTable();
+      });
+
+      bindClick('btn-clear-dmg-values', () => {
+        dmgRows = dmgRows.map((r) => ({
+          ...r,
+          score: 0,
+          hp: 0,
+        }));
+        saveState();
+        renderDamageTable();
+        showToast('暫定スコアと残HPをクリアしました');
+      });
+
+      bindClick('btn-reset-dmg', () => {
+        dmgRows = cloneRows(DEFAULT_DMG_ROWS);
+        saveState();
+        renderDamageTable();
+        showToast('与ダメ逆算サンプルを復元しました');
+      });
+
+      // Initial render
+      try {
+        updateLayout();
+        renderScoreTable();
+        renderDamageTable();
+      } catch (err) {
+        console.error('Initial render failed:', err);
+        showToast('描画中にエラーが発生しました', '⚠️');
+      }
+    })();
+  </script>
+</body>
+</html>
